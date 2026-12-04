@@ -1,5 +1,9 @@
 # Nibbelz Stock
 
+## 1.1.1
+
+- Options: the sections (Tooltip, Display, Characters) fold with a click on their header. Which ones are folded is remembered; the window gets as tall as what is open.
+
 ## 1.1.0
 
 - **AH value from the newest scan, whichever character scanned**: the price addons keep their prices per realm and faction, so your other characters often had none or old ones. Now the newest price wins: from every auction house NaowhForever has scanned on any of your characters, Auctionator (with its scan age), and what Nibbelz Stock saved account-wide. After a visit to the auction house the prices of everything you own are saved for all characters.

@@ -44,15 +44,38 @@ local function Build()
     frame.title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
     frame.title:SetText("|cff0cd29fNibbelz|r Stock  |cff9a9a9a" .. L["Options"] .. "|r")
 
-    local y = 40
-    local function Section(text)
-        local fs = St.Section(frame, text)
-        fs:SetPoint("TOPLEFT", PAD, -y)
-        local line = St.Fill(frame, { 1, 1, 1, 0.06 }, "BORDER")
+    -- Sections fold: a click on the header hides / shows what's under it
+    -- (saved in opts.optFolded); the window gets as tall as what's open.
+    ns.db.opts.optFolded = ns.db.opts.optFolded or {}
+    local sections = {}
+    local body, y          -- the section being built and the height used in it
+    local Layout
+
+    local function Section(key, text)
+        local header = CreateFrame("Button", nil, frame)
+        header:SetHeight(20)
+        local arrow = St.Text(header, 12)
+        arrow:SetPoint("LEFT", PAD - 2, 0)
+        arrow:SetWidth(12)
+        local fs = St.Section(header, text)
+        fs:SetPoint("LEFT", arrow, "RIGHT", 2, 0)
+        local line = St.Fill(header, { 1, 1, 1, 0.06 }, "BORDER")
         line:SetPoint("LEFT", fs, "RIGHT", 8, 0)
-        line:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
+        line:SetPoint("RIGHT", header, "RIGHT", -PAD, 0)
         line:SetHeight(1)
-        y = y + 20
+        header:SetScript("OnClick", function()
+            local folded = ns.db.opts.optFolded
+            folded[key] = not folded[key] or nil
+            Layout()
+        end)
+        header:SetScript("OnEnter", function() fs:SetTextColor(St.Accent()) end)
+        header:SetScript("OnLeave", function() fs:SetTextColor(St.SectionColor()) end)
+        body = CreateFrame("Frame", nil, frame)
+        y = 4
+        sections[#sections + 1] = { key = key, header = header, arrow = arrow, body = body }
+    end
+    local function EndSection()
+        sections[#sections].h = y + 4
     end
     local function Full(widget, h)
         widget:SetPoint("TOPLEFT", PAD, -y)
@@ -60,16 +83,16 @@ local function Build()
         y = y + h
     end
     local function Note(text)
-        local fs = St.Text(frame, 10)
+        local fs = St.Text(body, 10)
         fs:SetPoint("TOPLEFT", PAD, -y)
-        fs:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
+        fs:SetPoint("RIGHT", body, "RIGHT", -PAD, 0)
         fs:SetWordWrap(true)
         fs:SetText(text)
         fs:SetTextColor(1, 1, 1, 0.5)
         y = y + 30
     end
     local function Switch(key, label)
-        controls[key] = St.Checkbox(frame, label, function(on)
+        controls[key] = St.Checkbox(body, label, function(on)
             ns.db.opts[key] = on
             ns.Notify()
         end)
@@ -77,28 +100,28 @@ local function Build()
     end
 
     -- Tooltip
-    Section(L["TOOLTIP"])
+    Section("tooltip", L["TOOLTIP"])
     Switch("tooltip", L["Show the counts in item tooltips"])
     Switch("tooltipPlaces", L["Split by bags / bank / mail"])
     Switch("tooltipAH", L["Show the AH value"])
     Switch("realmOnly", L["Only characters of this realm"])
-    y = y + 8
+    EndSection()
 
     -- Display
-    Section(L["DISPLAY"])
-    controls.scale = St.Slider(frame, L["Window size"], 60, 150, 5,
+    Section("display", L["DISPLAY"])
+    controls.scale = St.Slider(body, L["Window size"], 60, 150, 5,
         function(v) return v .. "%" end,
         function(v)
             ns.db.opts.scale = v / 100
             ns.Overview:ApplyScale()
         end)
     Full(controls.scale, 44)
-    controls.titleSurname = St.Checkbox(frame, L["Show the surname in window titles"], function(on)
+    controls.titleSurname = St.Checkbox(body, L["Show the surname in window titles"], function(on)
         ns.db.opts.titleSurname = on or nil
         St.RefreshTitles()
     end)
     Full(controls.titleSurname, 26)
-    controls.minimap = St.Checkbox(frame, L["Show minimap button"], function(on)
+    controls.minimap = St.Checkbox(body, L["Show minimap button"], function(on)
         ns.Minimap:SetShown(on)
     end)
     Full(controls.minimap, 26)
@@ -110,7 +133,7 @@ local function Build()
         end
         return L["Automatic (newest scan)"]
     end
-    controls.ahSource = St.Dropdown(frame, W - PAD * 2, 22, function()
+    controls.ahSource = St.Dropdown(body, W - PAD * 2, 22, function()
         return L["AH prices: "] .. SourceLabel(ns.db.opts.ahSource or "auto")
     end, function()
         local cur = ns.db.opts.ahSource or "auto"
@@ -139,7 +162,7 @@ local function Build()
         end
         return L[St.THEMES[1].label]
     end
-    controls.style = St.Dropdown(frame, W - PAD * 2, 22, function()
+    controls.style = St.Dropdown(body, W - PAD * 2, 22, function()
         return L["Style: "] .. StyleLabel(ns.db.opts.theme)
     end, function()
         local items = {}
@@ -155,15 +178,15 @@ local function Build()
         return items
     end)
     Full(controls.style, 28)
-    local choose = St.Button(frame, L["Choose your style"], W - PAD * 2, 22, function() ns.StyleChoice:Show() end)
+    local choose = St.Button(body, L["Choose your style"], W - PAD * 2, 22, function() ns.StyleChoice:Show() end)
     Full(choose, 28)
-    y = y + 6
+    EndSection()
 
     -- Characters
-    Section(L["CHARACTERS"])
+    Section("characters", L["CHARACTERS"])
     Note(L["Bank and mail are read when you open them. Mail you send to your own characters is counted right away."])
     local forget
-    forget = St.Dropdown(frame, COL_W, 22, function() return L["Forget a character..."] end, function()
+    forget = St.Dropdown(body, COL_W, 22, function() return L["Forget a character..."] end, function()
         local items = {}
         for _, entry in ipairs(ns.SortedChars()) do
             local key, c = entry.key, entry.c
@@ -177,7 +200,7 @@ local function Build()
         return items
     end)
     forget:SetPoint("TOPLEFT", PAD, -y)
-    local rescan = St.Button(frame, L["Rescan now"], COL_W, 22, function()
+    local rescan = St.Button(body, L["Rescan now"], COL_W, 22, function()
         ns.ScanBags()
         ns.ScanBank()
         ns.ScanMail()
@@ -185,18 +208,48 @@ local function Build()
     end)
     rescan:SetPoint("TOPLEFT", PAD + COL_W + 8, -y)
     y = y + 28
+    EndSection()
+
+    -- Always visible at the bottom.
     local open = St.Button(frame, L["Open overview"], W - PAD * 2, 24, function() ns.Overview:Toggle() end)
     open:SetActive(true)
-    Full(open, 34)
-
     local hint = St.Text(frame, 10)
-    hint:SetPoint("TOPLEFT", PAD, -y)
-    hint:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
     hint:SetText("/stock   ·   /stock <item>   ·   /stock options   ·   /stock style")
     hint:SetTextColor(1, 1, 1, 0.35)
-    y = y + 24
 
-    frame:SetHeight(y)
+    -- Headers one under the other, an open section's content below its header.
+    Layout = function()
+        local folded = ns.db.opts.optFolded
+        local cy = 38
+        for _, s in ipairs(sections) do
+            s.header:ClearAllPoints()
+            s.header:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -cy)
+            s.header:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+            cy = cy + 22
+            local isOpen = not folded[s.key]
+            s.arrow:SetText(isOpen and "-" or "+")
+            s.arrow:SetTextColor(1, 1, 1, 0.5)
+            s.body:ClearAllPoints()
+            if isOpen then
+                s.body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -cy)
+                s.body:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+                s.body:SetHeight(s.h)
+                s.body:Show()
+                cy = cy + s.h + 4
+            else
+                s.body:Hide()
+                cy = cy + 4
+            end
+        end
+        open:ClearAllPoints()
+        open:SetPoint("TOPLEFT", PAD, -(cy + 4))
+        open:SetPoint("TOPRIGHT", -PAD, -(cy + 4))
+        hint:ClearAllPoints()
+        hint:SetPoint("TOPLEFT", PAD, -(cy + 40))
+        hint:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
+        frame:SetHeight(cy + 62)
+    end
+    Layout()
     frame:SetScript("OnShow", Apply)
 end
 
