@@ -23,6 +23,7 @@ local function Apply()
     controls.realmOnly:SetChecked(o.realmOnly)
     controls.scale:SetValue(floor((o.scale or 1) * 100 + 0.5))
     controls.minimap:SetChecked(not o.minimapHide)
+    controls.titleSurname:SetChecked(o.titleSurname == true)
     controls.style:Update()
     controls.ahSource:Update()
 end
@@ -92,6 +93,11 @@ local function Build()
             ns.Overview:ApplyScale()
         end)
     Full(controls.scale, 44)
+    controls.titleSurname = St.Checkbox(frame, L["Show the surname in window titles"], function(on)
+        ns.db.opts.titleSurname = on or nil
+        St.RefreshTitles()
+    end)
+    Full(controls.titleSurname, 26)
     controls.minimap = St.Checkbox(frame, L["Show minimap button"], function(on)
         ns.Minimap:SetShown(on)
     end)
@@ -102,7 +108,7 @@ local function Build()
         for _, src in ipairs(ns.AH_SOURCES) do
             if src.key == key then return src.label end
         end
-        return L["Automatic"]
+        return L["Automatic (newest scan)"]
     end
     controls.ahSource = St.Dropdown(frame, W - PAD * 2, 22, function()
         return L["AH prices: "] .. SourceLabel(ns.db.opts.ahSource or "auto")
@@ -116,7 +122,7 @@ local function Build()
                 ns.Notify()
             end
         end
-        local items = { { L["Automatic"], Pick("auto"), nil, cur == "auto" } }
+        local items = { { L["Automatic (newest scan)"], Pick("auto"), nil, cur == "auto" } }
         for _, src in ipairs(ns.AH_SOURCES) do
             local text = src.label
             if not src.available() then text = "|cff777777" .. text .. " (" .. L["not installed"] .. ")|r" end
@@ -149,6 +155,8 @@ local function Build()
         return items
     end)
     Full(controls.style, 28)
+    local choose = St.Button(frame, L["Choose your style"], W - PAD * 2, 22, function() ns.StyleChoice:Show() end)
+    Full(choose, 28)
     y = y + 6
 
     -- Characters
@@ -184,7 +192,7 @@ local function Build()
     local hint = St.Text(frame, 10)
     hint:SetPoint("TOPLEFT", PAD, -y)
     hint:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-    hint:SetText("/stock   ·   /stock <item>   ·   /stock options   ·   /stock minimap")
+    hint:SetText("/stock   ·   /stock <item>   ·   /stock options   ·   /stock style")
     hint:SetTextColor(1, 1, 1, 0.35)
     y = y + 24
 
@@ -216,6 +224,11 @@ end
 function Options:Init()
     Build()
     pcall(RegisterBlizzard)
+end
+
+-- After a change from elsewhere (the style choice): show the current values.
+function Options:Sync()
+    if frame and frame:IsShown() then Apply() end
 end
 
 function Options:Open()

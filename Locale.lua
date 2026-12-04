@@ -43,6 +43,8 @@ local DE = {
     -- Tooltip
     ["Account"] = "Account",
     ["AH: %s each, %s total"] = "AH: %s pro Stück, %s gesamt",
+    ["scan %s"] = "Scan %s",
+    ["Automatic (newest scan)"] = "Automatisch (neuester Scan)",
 
     -- Minimap / compartment
     ["Items on the account"] = "Items auf dem Account",
@@ -71,7 +73,18 @@ local DE = {
     ["Style: "] = "Stil: ",
     ["Nibbelz"] = "Nibbelz",
     ["EllesmereUI"] = "EllesmereUI",
-    ["Classic"] = "Klassisch",
+    ["Classic"] = "Classic",
+    ["Show the surname in window titles"] = "Nachname im Fenstertitel anzeigen",
+    ["Choose your style"] = "Wähle deinen Stil",
+    ["Use this style"] = "Diesen Stil nehmen",
+    ["Welcome to Nibbelz Stock! Which look do you want? You can change it any time in Options > Display."] = "Willkommen bei Nibbelz Stock! Welchen Look möchtest du? Du kannst ihn jederzeit unter Optionen > Anzeige ändern.",
+    ["Modern and flat: dark panels, turquoise accents, switches."] = "Modern und flach: dunkle Fenster, türkise Akzente, Schalter.",
+    ["Like the WoW Forever interface: red buttons, gold text, bronze lines."] = "Wie die WoW-Forever-Oberfläche: rote Buttons, goldene Schrift, Bronzelinien.",
+    ["Linen Cloth"] = "Leinenstoff",
+    ["Drag to resize"] = "Ziehen zum Ändern der Größe",
+    ["Double-click: default size"] = "Doppelklick: Standardgröße",
+    ["Stock"] = "Bestand",
+    ["/stock style - choose the window style"] = "/stock style - Fensterstil wählen",
     ["Naowh"] = "Naowh",
     ["Midnight"] = "Midnight",
     ["Dark"] = "Dunkel",

@@ -184,6 +184,24 @@ local DEFAULTS = {
     sortDesc = true,
 }
 
+-- Once (first start, or the first start with 1.1.0): the window style of the other
+-- Nibbelz addons (they load first, see OptionalDeps), so they all look the same.
+-- No style picked anywhere yet: the style choice opens (StyleChoice.lua).
+local function TakeStyle()
+    if DB.styleTaken then return end
+    DB.styleTaken = true
+    for _, name in ipairs({ "NibbelzLootDB", "NibbelzInstanceFarmDB" }) do
+        local other = _G[name]
+        local o = type(other) == "table" and other.opts
+        if type(o) == "table" and type(o.theme) == "string" then
+            DB.opts.theme = o.theme
+            if o.titleSurname ~= nil then DB.opts.titleSurname = o.titleSurname end
+            return
+        end
+    end
+    DB.opts.chooseStyle = true
+end
+
 local function InitDB()
     NibbelzStockDB = NibbelzStockDB or {}
     DB = NibbelzStockDB
@@ -192,6 +210,7 @@ local function InitDB()
     DB.prices = DB.prices or {}
     DB.pos = DB.pos or {}
     DB.opts = DB.opts or {}
+    TakeStyle()
     for k, v in pairs(DEFAULTS) do
         if DB.opts[k] == nil then DB.opts[k] = v end
     end
@@ -351,17 +370,53 @@ function ns.CanSell(id)
 end
 
 -------------------------------------------------------------------------------
---  Auction house prices. Each source: available() and price(itemID, link) -> copper.
---  "auto" asks them in this order and takes the first price found.
+--  Auction house prices. Each source: available() and price(itemID) -> copper, scan time
+--  (the scan time is nil when the source doesn't say how old its price is).
+--  The newest price wins, whichever character scanned it: the price addons keep
+--  their prices per realm and faction, so a character on another realm / faction
+--  would otherwise never see them. What we find is saved account-wide (DB.prices).
 -------------------------------------------------------------------------------
 local function Num(ok, v)
     if ok and type(v) == "number" and v > 0 then return floor(v) end
 end
+local function Time(v)
+    if type(v) == "number" and v > 0 then return v end
+end
+
+-- NaowhForever saves the scans of every auction house (realm + faction) account-wide
+-- in NaowhForeverDB.account.ahPrices[house] = { prices = {}, seen = {}, time = scan }.
+-- The newest price of all houses.
+local function NaowhAllHouses(id)
+    local db = _G.NaowhForeverDB
+    local houses = type(db) == "table" and type(db.account) == "table" and db.account.ahPrices
+    if type(houses) ~= "table" then return nil end
+    local best, bestT
+    for _, h in pairs(houses) do
+        local p = type(h) == "table" and type(h.prices) == "table" and h.prices[id]
+        if type(p) == "number" and p > 0 then
+            local t = Time(type(h.seen) == "table" and h.seen[id]) or Time(h.time) or 0
+            if not best or t > bestT then best, bestT = floor(p), t end
+        end
+    end
+    return best, best and bestT > 0 and bestT or nil
+end
+
 ns.AH_SOURCES = {
-    {   -- NaowhForever: its own scans or the prices shipped in NaowhForever_AuctionData
+    {   -- NaowhForever: its scans on every character, or the prices shipped in NaowhForever_AuctionData
         key = "naowh", label = "NaowhForever",
-        available = function() return _G.NaowhForever and type(NaowhForever.AuctionPrice) == "function" end,
-        price = function(id) return Num(pcall(NaowhForever.AuctionPrice, id)) end,
+        available = function()
+            return (_G.NaowhForever and type(NaowhForever.AuctionPrice) == "function")
+                or type(_G.NaowhForeverDB) == "table"
+        end,
+        price = function(id)
+            local p, t = NaowhAllHouses(id)
+            if _G.NaowhForever and type(NaowhForever.AuctionPrice) == "function" then
+                local ok, lp, lt = pcall(NaowhForever.AuctionPrice, id)
+                lp, lt = Num(ok, lp), Time(lt)
+                if lp and (not p or (lt or 0) > (t or 0)) then p, t = lp, lt end
+            end
+            return p, t
+        end,
     },
     {   -- TradeSkillMaster: AuctionDB market value, else min buyout
         key = "tsm", label = "TradeSkillMaster",
@@ -372,14 +427,22 @@ ns.AH_SOURCES = {
                 or Num(pcall(TSM_API.GetCustomPriceValue, "dbminbuyout", item))
         end,
     },
-    {   -- Auctionator: last scanned price
+    {   -- Auctionator: last scanned price, its age in days
         key = "auctionator", label = "Auctionator",
         available = function()
             local api = _G.Auctionator and Auctionator.API and Auctionator.API.v1
             return api and type(api.GetAuctionPriceByItemID) == "function"
         end,
         price = function(id)
-            return Num(pcall(Auctionator.API.v1.GetAuctionPriceByItemID, "NibbelzStock", id))
+            local api = Auctionator.API.v1
+            local p = Num(pcall(api.GetAuctionPriceByItemID, "NibbelzStock", id))
+            if not p then return nil end
+            local t
+            if type(api.GetAuctionAgeByItemID) == "function" then
+                local ok, days = pcall(api.GetAuctionAgeByItemID, "NibbelzStock", id)
+                if ok and type(days) == "number" and days >= 0 then t = time() - floor(days) * 86400 end
+            end
+            return p, t
         end,
     },
     {   -- Auctioneer: market value
@@ -403,32 +466,52 @@ function ns.HasAH()
 end
 
 -- Asked once per item per session (false = no price); ns.ResetPrices() asks again.
-local memo = {}
+local memo, memoT = {}, {}
 function ns.ResetPrices()
     wipe(memo)
+    wipe(memoT)
     ns.Notify()   -- the tooltip lines hold prices too
 end
 
+-- price, scan time (nil when unknown)
 function ns.Price(id)
     if not ns.CanSell(id) then return nil end
     local p = memo[id]
-    if p ~= nil then return p or nil end
+    if p ~= nil then return p or nil, memoT[id] end
     local want = DB.opts.ahSource or "auto"
+    local best, bestT, bestSrc = nil, -1, nil
+    local function Take(price, t, key)
+        if not price then return end
+        t = t or 0   -- unknown age: only used when nothing has a scan time
+        if t > bestT then best, bestT, bestSrc = price, t, key end
+    end
     for _, src in ipairs(ns.AH_SOURCES) do
         if (want == "auto" or want == src.key) and src.available() then
-            p = src.price(id)
-            if p then break end
+            local sp, st = src.price(id)
+            Take(sp, st, src.key)
         end
     end
-    if p then
-        DB.prices[id] = { p = p, t = time() }
-    else
-        -- No source knows it right now: the last price we saw, if any.
-        local last = DB.prices[id]
-        p = last and last.p
+    -- What any of our characters saw last (saved account-wide). Entries from
+    -- before 1.1.0 have no source and no real scan time: only a fallback.
+    local saved = DB.prices[id]
+    if saved and (want == "auto" or saved.s == want) then
+        if saved.s then Take(saved.p, saved.t, saved.s) else Take(saved.p, 0, nil) end
     end
-    memo[id] = p or false
-    return p
+    if best and bestT > 0 and not (saved and saved.s and saved.p == best and saved.t == bestT) then
+        DB.prices[id] = { p = best, t = bestT, s = bestSrc or want }
+    elseif best and not saved then
+        DB.prices[id] = { p = best, t = 0, s = bestSrc or want }
+    end
+    memo[id] = best or false
+    memoT[id] = bestT > 0 and bestT or nil
+    return best, memoT[id]
+end
+
+-- After a visit to the auction house: save the newest price of everything we own,
+-- so every other character (and the overview) has it.
+function ns.SnapshotPrices()
+    ns.ResetPrices()
+    for id in pairs(ns.Index()) do ns.Price(id) end
 end
 
 -------------------------------------------------------------------------------
@@ -504,6 +587,7 @@ local function Help()
     print("  " .. L["/stock <name> - overview searching for <name>"])
     print("  " .. L["/stock options - options"])
     print("  " .. L["/stock minimap - minimap button on / off"])
+    print("  " .. L["/stock style - choose the window style"])
 end
 
 local function Slash(msg)
@@ -515,7 +599,7 @@ local function Slash(msg)
     end
     -- A part that failed at start-up: say so instead of doing nothing.
     local part = (cmd == "options" or cmd == "config" or cmd == "opt") and "options"
-        or (cmd == "minimap" and "minimap") or (cmd ~= "scan" and cmd ~= "help" and cmd ~= "?" and "overview")
+        or (cmd == "minimap" and "minimap") or (cmd ~= "scan" and cmd ~= "help" and cmd ~= "?" and cmd ~= "style" and "overview")
     if part and ns.failed[part] then
         ns.Print("|cffff5555" .. format(L["Could not start the %s: %s"], part, (ns.failed[part]:match("^[^\n]*"))) .. "|r")
         return
@@ -526,6 +610,8 @@ local function Slash(msg)
         ns.Options:Toggle()
     elseif cmd == "minimap" then
         ns.Minimap:Toggle()
+    elseif cmd == "style" then
+        ns.StyleChoice:Show()
     elseif cmd == "scan" then
         ns.ScanBags()
         ns.Print(L["Bags scanned."])
@@ -596,7 +682,8 @@ events:SetScript("OnEvent", function(_, event, a1)
     elseif event == "GET_ITEM_INFO_RECEIVED" then
         ns.Debounce("itemInfo", 0.3, ns.Notify)
     elseif event == "AUCTION_HOUSE_CLOSED" then
-        -- The price addons may have scanned: ask them again.
-        ns.ResetPrices()
+        -- The price addons may have scanned: ask them again and save the newest
+        -- prices account-wide (a moment later: they store their scan on close too).
+        C_Timer.After(1, ns.SnapshotPrices)
     end
 end)

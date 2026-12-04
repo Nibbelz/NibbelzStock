@@ -66,9 +66,10 @@ local function Lines(id)
         lines[i] = { "  " .. ns.CharLabel(row.c), right }
     end
     if o.tooltipAH then
-        local p = ns.Price(id)
+        local p, scanned = ns.Price(id)
         if p then
             lines.ah = DIM .. format(L["AH: %s each, %s total"], "|r" .. ns.Money(p) .. DIM, "|r" .. ns.Money(p * total))
+            if scanned then lines.ah = lines.ah .. DIM .. "  (" .. format(L["scan %s"], ns.Ago(scanned)) .. ")|r" end
         end
     end
     cache[id] = lines

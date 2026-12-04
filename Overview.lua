@@ -259,12 +259,10 @@ local function SetMin(v)
 end
 
 local function BuildWindow()
-    frame = St.Window("NibbelzStockFrame", W, H, "Stock", "overview")
+    -- Title: "<character>  Stock", like the windows of the other Nibbelz addons.
+    frame = St.Window("NibbelzStockFrame", W, H, L["Stock"], "overview")
     frame:Place({ "CENTER", UIParent, "CENTER", 0, 40 })
-    if not (St.theme and St.theme.titleBar) then frame.title:SetText("|cff0cd29fNibbelz|r Stock") end
     frame:SetScale(ns.db.opts.scale or 1)
-    frame:SetResizable(true)
-    if frame.SetResizeBounds then frame:SetResizeBounds(W, 300, W + 400, 1000) end
     frame:Hide()
     tinsert(UISpecialFrames, "NibbelzStockFrame")
 
@@ -402,28 +400,14 @@ local function BuildWindow()
     controls.empty:SetText(L["No items match."])
     controls.empty:SetTextColor(1, 1, 1, 0.4)
 
-    -- Footer + resize grip.
+    -- Footer.
     controls.footer = St.Text(frame, 10)
     controls.footer:SetPoint("BOTTOMLEFT", PAD, 10)
     controls.footer:SetPoint("RIGHT", frame, "RIGHT", -30, 0)
     controls.footer:SetTextColor(1, 1, 1, 0.55)
 
-    local grip = CreateFrame("Button", nil, frame)
-    grip:SetSize(16, 16)
-    grip:SetPoint("BOTTOMRIGHT", -2, 2)
-    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
-    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-    grip:SetScript("OnMouseDown", function() frame:StartSizing("BOTTOMRIGHT") end)
-    grip:SetScript("OnMouseUp", function()
-        frame:StopMovingOrSizing()
-        ns.db.pos.overviewSize = { frame:GetWidth(), frame:GetHeight() }
-        local point, _, relPoint, px, py = frame:GetPoint()
-        ns.db.pos.overview = { point, relPoint, px, py }
-    end)
-    local size = ns.db.pos.overviewSize
-    if type(size) == "table" and size[1] then frame:SetSize(max(W, size[1]), max(300, size[2])) end
-
+    -- OnShow first: St.Resizable hooks into it afterwards (keeps the grip on top).
+    -- The size is saved as before (pos.overviewSize); double-click the grip: default size.
     frame:SetScript("OnShow", function()
         ns.ResetPrices()   -- prices may have changed since the last look
         controls.char:Update()
@@ -432,6 +416,7 @@ local function BuildWindow()
         controls.sellable:SetChecked(ns.db.opts.sellableOnly)
         SetMin(ns.db.opts.minCount or 0)
     end)
+    St.Resizable(frame, W, 300, W + 400, 1000, function() Overview:Refresh() end)
 end
 
 -- Refresh() can be asked for many times in one frame (slider drag, filters set

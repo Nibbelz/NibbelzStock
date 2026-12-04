@@ -1,5 +1,7 @@
 # Nibbelz Stock
 
+![Nibbelz Stock](media/banner.png)
+
 A World of Warcraft addon for **WoW Forever** that counts every item in your bags, bank and mail on all your characters. Item tooltips show how many the account has and which character holds how many, an overview window lists everything with its auction house value, and a minimum-amount slider shows only what you have plenty of (e.g. at least 100).
 
 English and German.
@@ -9,8 +11,8 @@ English and German.
 - **Tooltip**: account total and every character's count, optionally split into bags / bank / mail, plus the AH value per item and for all of them. Option to show only characters of the current realm.
 - **Overview**: all items in one sortable list (name, total, bags, bank, mail, AH price, AH value) with search, character and place filters, "Materials only", and a **minimum amount** slider plus a box for an exact number. The total AH value of what's shown is at the top.
 - **Sellable only** (on by default): hides soulbound, quest and account-bound items, which also get no AH value.
-- **AH prices** from TradeSkillMaster, Auctionator, Auctioneer or NaowhForever (automatic or one fixed source).
-- Six window styles, minimap button, addon compartment entry.
+- **AH prices from the newest scan of any of your characters**: NaowhForever (every auction house it scanned), Auctionator, TradeSkillMaster or Auctioneer. Automatic (newest price wins) or one fixed source. The tooltip shows how old the price is.
+- The six window styles of Nibbelz Loot (taken over from it, or picked on the first start), minimap button, addon compartment entry.
 
 ## Commands
 | Command | What it does |
@@ -19,6 +21,7 @@ English and German.
 | `/stock <name>` | Overview searching for `<name>` |
 | `/stock options` | Options |
 | `/stock minimap` | Minimap button on / off |
+| `/stock style` | Choose the window style |
 | `/stock scan` | Rescan your bags |
 
 ## Install
