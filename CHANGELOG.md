@@ -1,5 +1,12 @@
 # Nibbelz Stock
 
+## 1.2.0
+
+- **The new Nibbelz design**, the same as in Nibbelz Loot and Nibbelz Instance Farm: six new colour styles **Turquoise, Midnight, Frost, Arcane, Graphite and Gold**, with neutral panels, the accent colour on edges and the main button, a soft shadow and rounded corners.
+- New options under Display: **Corners** (round, soft or square) and **Title bar** (with a line or filled in the accent colour), for the six new styles. They are taken over from Nibbelz Loot / Instance Farm like the style.
+- The style list shows the new styles first, then the Nibbelz style and Classic; the older styles (EllesmereUI, Naowh, Naowh Midnight, Dark) are greyed out but still there. "Midnight" of Naowh is now called "Naowh Midnight".
+- The options window's title ("Nibbelz Stock  Options") stays readable on a filled title bar.
+
 ## 1.1.1
 
 - Options: the sections (Tooltip, Display, Characters) fold with a click on their header. Which ones are folded is remembered; the window gets as tall as what is open.

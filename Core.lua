@@ -170,6 +170,8 @@ local DEFAULTS = {
     minimapAngle = 215,
     minimapHide = false,
     theme = "nibbelz",
+    corners = "round",       -- new styles: round / soft / square corners
+    header = "line",         -- new styles: title bar with a line or filled
     ahSource = "auto",
     tooltip = true,           -- counts in item tooltips
     tooltipPlaces = true,     -- split by bags / bank / mail
@@ -195,6 +197,8 @@ local function TakeStyle()
         local o = type(other) == "table" and other.opts
         if type(o) == "table" and type(o.theme) == "string" then
             DB.opts.theme = o.theme
+            if type(o.corners) == "string" then DB.opts.corners = o.corners end
+            if type(o.header) == "string" then DB.opts.header = o.header end
             if o.titleSurname ~= nil then DB.opts.titleSurname = o.titleSurname end
             return
         end
@@ -669,7 +673,7 @@ events:SetScript("OnEvent", function(_, event, a1)
         if a1 ~= ADDON then return end
         InitDB()   -- the character record is made at login (Scan.lua), when the name is known
         SafeInit("data", FixRealmKeys)
-        SafeInit("style", ns.St.ApplyTheme, DB.opts.theme)   -- before any window is built
+        SafeInit("style", function() ns.St.ApplyTheme(DB.opts.theme, DB.opts.corners, DB.opts.header) end)   -- before any window is built
         -- Each part on its own: one that fails doesn't take the others with it.
         SafeInit("overview", ns.Overview.Init, ns.Overview)
         SafeInit("minimap", ns.Minimap.Init, ns.Minimap)
