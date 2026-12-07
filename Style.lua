@@ -7,10 +7,6 @@
 --              (opts.corners) and a title bar with a line or filled (opts.header)
 --   nibbelz    the Nibbelz style: flat and square, darkened title bar, turquoise line
 --   classic    Blizzard: dialog frame, gold titles, the red panel buttons
---   ellesmere  EllesmereUI: warm near-black panels, 1px white-alpha lines, its accent colour
---   naowh      NaowhForever: graphite panels, blue accent
---   midnight   NaowhForever's midnight: deep blue panels, soft blue accent
---   dark       ElvUI-like: flat black, black 1px borders, outlined font, class colour accent
 local ADDON, ns = ...
 local St = {}
 ns.St = St
@@ -56,23 +52,18 @@ St.THEMES = {
       panel = { 0.03, 0.025, 0.02, 0.94 }, inset = { 0, 0, 0, 0.4 }, btn = { 0.2, 0.04, 0.02, 0.9 },
       line = { 0.72, 0.56, 0.3 }, lineMul = 3, accent = { 1, 0.82, 0 }, title = { 1, 0.82, 0 },
       section = { 1, 0.82, 0, 1 } },
-    -- Older styles, still selectable.
-    { key = "ellesmere", label = "EllesmereUI", old = true,
-      panel = { 0.069, 0.058, 0.047, 0.97 }, inset = { 0.103, 0.095, 0.088, 0.55 }, btn = { 0.089, 0.080, 0.072, 0.60 },
-      line = { 1, 1, 1 }, lineMul = 1, accent = "eui", font = "eui" },
-    { key = "naowh", label = "Naowh", old = true,
-      panel = { 0.098, 0.106, 0.114, 0.97 }, inset = { 0.118, 0.125, 0.133, 0.9 }, btn = { 0.15, 0.16, 0.17, 0.9 },
-      line = { 1, 1, 1 }, lineMul = 0.9, accent = { 0, 0.569, 0.929 } },
-    { key = "midnight", label = "Naowh Midnight", old = true,
-      panel = { 0.043, 0.063, 0.125, 0.97 }, inset = { 0.082, 0.11, 0.188, 0.9 }, btn = { 0.1, 0.13, 0.22, 0.9 },
-      line = { 0.6, 0.7, 1 }, lineMul = 1.2, accent = { 0.357, 0.549, 1 } },
-    { key = "dark", label = "Dark", old = true,
-      panel = { 0.04, 0.04, 0.04, 0.93 }, inset = { 0.08, 0.08, 0.08, 0.85 }, btn = { 0.1, 0.1, 0.1, 0.95 },
-      line = { 0, 0, 0 }, lineMul = 10, accent = "class", outline = "OUTLINE" },
 }
 local THEME_BY_KEY = {}
 for _, t in ipairs(St.THEMES) do THEME_BY_KEY[t.key] = t end
 St.THEME_BY_KEY = THEME_BY_KEY
+
+-- The removed styles (1.3.0) and the style that replaces them: also used for a
+-- style taken over from Nibbelz Loot / Instance Farm that this addon no longer has.
+St.REPLACED = { ellesmere = "turquoise", naowh = "frost", midnight = "nbzmidnight", dark = "graphite" }
+function St.ThemeKey(key)
+    key = St.REPLACED[key] or key
+    return THEME_BY_KEY[key] and key or "nibbelz"
+end
 
 -- Corner shapes and title bars of the new design (opts.corners, opts.header).
 St.CORNERS = { { key = "round", label = "Round", k = 1 }, { key = "soft", label = "Soft", k = 0.5 }, { key = "square", label = "Square", k = 0 } }
@@ -92,26 +83,12 @@ local accent = { 0.05, 0.82, 0.62 }
 local fontPath = STANDARD_TEXT_FONT
 
 function St.RefreshAccent()
-    local a = theme.accent
-    if a == "eui" then
-        local eui = _G.EllesmereUI
-        if eui and eui.GetAccentColor then
-            local ok, r, g, b = pcall(eui.GetAccentColor)
-            if ok and type(r) == "number" then accent = { r, g, b } return end
-        end
-        accent = { 0.05, 0.82, 0.62 }
-    elseif a == "class" then
-        local _, class = UnitClass("player")
-        local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-        accent = c and { c.r, c.g, c.b } or { 0.9, 0.9, 0.9 }
-    else
-        accent = a
-    end
+    accent = theme.accent
 end
 
 -- corners / header only count for the new styles (opts.corners, opts.header).
 function St.ApplyTheme(key, corners, header)
-    theme = THEME_BY_KEY[key] or THEME_BY_KEY.nibbelz
+    theme = THEME_BY_KEY[St.ThemeKey(key)]
     St.theme = theme
     St.PANEL, St.INSET, St.BTN = theme.panel, theme.inset, theme.btn
     St.radius, St.filled = 0, false
@@ -123,13 +100,7 @@ function St.ApplyTheme(key, corners, header)
         St.filled = header == "filled"
     end
     fontPath = STANDARD_TEXT_FONT
-    if theme.font == "eui" then
-        local eui = _G.EllesmereUI
-        if eui and eui.GetFontPath then
-            local ok, path = pcall(eui.GetFontPath)
-            if ok and type(path) == "string" and path ~= "" then fontPath = path end
-        end
-    elseif theme.font == "expressway" then
+    if theme.font == "expressway" then
         -- EllesmereUI's Expressway; St.Text falls back to the game font if it's missing.
         local eui = _G.EllesmereUI
         fontPath = (eui and eui.EXPRESSWAY) or "Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway.TTF"
@@ -332,11 +303,10 @@ end
 
 function St.Text(parent, size, justify, layer)
     local fs = parent:CreateFontString(nil, layer or "OVERLAY")
-    local flags = theme.outline or ""
-    if not fs:SetFont(fontPath, size or 11, flags) then
-        fs:SetFont(STANDARD_TEXT_FONT, size or 11, flags)
+    if not fs:SetFont(fontPath, size or 11, "") then
+        fs:SetFont(STANDARD_TEXT_FONT, size or 11, "")
     end
-    fs:SetShadowColor(0, 0, 0, theme.outline and 0 or 0.9)
+    fs:SetShadowColor(0, 0, 0, 0.9)
     fs:SetShadowOffset(1, -1)
     fs:SetJustifyH(justify or "LEFT")
     fs:SetJustifyV("MIDDLE")

@@ -12,8 +12,8 @@ English and German.
 - **Overview**: all items in one sortable list (name, total, bags, bank, mail, AH price, AH value) with search, character and place filters, "Materials only", and a **minimum amount** slider plus a box for an exact number. The total AH value of what's shown is at the top.
 - **Sellable only** (on by default): hides soulbound, quest and account-bound items, which also get no AH value.
 - **AH prices from the newest scan of any of your characters**: NaowhForever (every auction house it scanned), Auctionator, TradeSkillMaster or Auctioneer. Automatic (newest price wins) or one fixed source. The tooltip shows how old the price is.
-- The window styles of the Nibbelz addons: six new colour styles (Turquoise, Midnight, Frost, Arcane, Graphite, Gold) with round, soft or square corners and a line or filled title bar, plus the Nibbelz style, Classic and the older ones. Taken over from Nibbelz Loot / Instance Farm, or picked on the first start.
-- Options in foldable sections, minimap button, addon compartment entry.
+- The window styles of the Nibbelz addons: six new colour styles (Turquoise, Midnight, Frost, Arcane, Graphite, Gold) with round, soft or square corners and a line or filled title bar, plus the Nibbelz style and Classic. Taken over from Nibbelz Loot / Instance Farm, or picked on the first start.
+- Options in foldable sections, in a window you can resize; minimap button, addon compartment entry.
 
 ## Commands
 | Command | What it does |

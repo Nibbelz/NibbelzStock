@@ -673,7 +673,10 @@ events:SetScript("OnEvent", function(_, event, a1)
         if a1 ~= ADDON then return end
         InitDB()   -- the character record is made at login (Scan.lua), when the name is known
         SafeInit("data", FixRealmKeys)
-        SafeInit("style", function() ns.St.ApplyTheme(DB.opts.theme, DB.opts.corners, DB.opts.header) end)   -- before any window is built
+        SafeInit("style", function()   -- before any window is built
+            DB.opts.theme = ns.St.ThemeKey(DB.opts.theme)   -- a removed style becomes its replacement
+            ns.St.ApplyTheme(DB.opts.theme, DB.opts.corners, DB.opts.header)
+        end)
         -- Each part on its own: one that fails doesn't take the others with it.
         SafeInit("overview", ns.Overview.Init, ns.Overview)
         SafeInit("minimap", ns.Minimap.Init, ns.Minimap)

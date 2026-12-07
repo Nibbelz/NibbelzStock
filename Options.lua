@@ -11,6 +11,8 @@ ns.Options = Options
 local W = 380
 local PAD = 16
 local COL_W = (W - PAD * 2 - 8) / 2
+local BAR_H, FOOT_H = 38, 66              -- title bar on top, button + hint at the bottom
+local MIN_W, MIN_H, MAX_W, MAX_H = 340, 220, 760, 900
 
 local frame
 local controls = {}
@@ -46,15 +48,48 @@ local function Build()
     frame.title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
     frame.title:SetText(St.BrandTitle(L["Options"]))
 
+    -- The sections sit in a scroll area: the window can be made smaller than what's
+    -- in it (mouse wheel scrolls) or wider (everything stretches).
+    local scroll = CreateFrame("ScrollFrame", nil, frame)
+    scroll:SetPoint("TOPLEFT", 0, -BAR_H)
+    scroll:SetPoint("BOTTOMRIGHT", 0, FOOT_H)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(W, 1)
+    scroll:SetScrollChild(content)
+    local thumb = St.Fill(scroll, { 1, 1, 1, 0.18 }, "OVERLAY")
+    thumb:SetWidth(3)
+    local function UpdateThumb()
+        local range = scroll:GetVerticalScrollRange()
+        local h = scroll:GetHeight()
+        if range <= 0.5 or h <= 0 then thumb:Hide() return end
+        local th = math.max(20, h * h / (h + range))
+        thumb:SetHeight(th)
+        thumb:ClearAllPoints()
+        thumb:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", -3, -(h - th) * scroll:GetVerticalScroll() / range)
+        thumb:Show()
+    end
+    local function ScrollTo(v)
+        scroll:SetVerticalScroll(math.max(0, math.min(scroll:GetVerticalScrollRange(), v)))
+        UpdateThumb()
+    end
+    scroll:EnableMouseWheel(true)
+    scroll:SetScript("OnMouseWheel", function(self, delta) ScrollTo(self:GetVerticalScroll() - delta * 40) end)
+    scroll:SetScript("OnSizeChanged", function(self, w)
+        content:SetWidth(w)
+        ScrollTo(self:GetVerticalScroll())
+    end)
+    scroll:SetScript("OnScrollRangeChanged", function(self) ScrollTo(self:GetVerticalScroll()) end)
+
     -- Sections fold: a click on the header hides / shows what's under it
-    -- (saved in opts.optFolded); the window gets as tall as what's open.
+    -- (saved in opts.optFolded); the window gets as tall as what's open, unless
+    -- its height was set by dragging the grip.
     ns.db.opts.optFolded = ns.db.opts.optFolded or {}
     local sections = {}
     local body, y          -- the section being built and the height used in it
     local Layout
 
     local function Section(key, text)
-        local header = CreateFrame("Button", nil, frame)
+        local header = CreateFrame("Button", nil, content)
         header:SetHeight(20)
         local arrow = St.Text(header, 12)
         arrow:SetPoint("LEFT", PAD - 2, 0)
@@ -72,7 +107,7 @@ local function Build()
         end)
         header:SetScript("OnEnter", function() fs:SetTextColor(St.Accent()) end)
         header:SetScript("OnLeave", function() fs:SetTextColor(St.SectionColor()) end)
-        body = CreateFrame("Frame", nil, frame)
+        body = CreateFrame("Frame", nil, content)
         y = 4
         sections[#sections + 1] = { key = key, header = header, arrow = arrow, body = body }
     end
@@ -165,16 +200,14 @@ local function Build()
     local function Reload()
         St.ReloadPrompt(L["The new window style is used after a UI reload. Reload now?"])
     end
-    -- The six new colour sets first, then the Nibbelz style and Classic, then the older ones.
+    -- The six new colour sets first, then the Nibbelz style and Classic.
     controls.style = St.Dropdown(body, W - PAD * 2, 22, function()
         return L["Style: "] .. StyleLabel(ns.db.opts.theme)
     end, function()
         local items = {}
         for _, t in ipairs(St.THEMES) do
             local key = t.key
-            local text = L[t.label]
-            if t.old then text = "|cff9a9a9a" .. text .. "|r" end
-            items[#items + 1] = { text, function()
+            items[#items + 1] = { L[t.label], function()
                 if ns.db.opts.theme == key then return end
                 ns.db.opts.theme = key
                 controls.style:Update()
@@ -246,40 +279,47 @@ local function Build()
         end
         return items
     end)
+    -- Two halves of the width, whatever the width is.
     forget:SetPoint("TOPLEFT", PAD, -y)
+    forget:SetPoint("RIGHT", body, "CENTER", -4, 0)
     local rescan = St.Button(body, L["Rescan now"], COL_W, 22, function()
         ns.ScanBags()
         ns.ScanBank()
         ns.ScanMail()
         ns.Print(L["Bags scanned."])
     end)
-    rescan:SetPoint("TOPLEFT", PAD + COL_W + 8, -y)
+    rescan:SetPoint("TOPLEFT", body, "TOP", 4, -y)
+    rescan:SetPoint("RIGHT", -PAD, 0)
     y = y + 28
     EndSection()
 
     -- Always visible at the bottom.
     local open = St.Button(frame, L["Open overview"], W - PAD * 2, 24, function() ns.Overview:Toggle() end)
     open:SetActive(true)
+    open:SetPoint("BOTTOMLEFT", PAD, 32)
+    open:SetPoint("BOTTOMRIGHT", -PAD, 32)
     local hint = St.Text(frame, 10)
     hint:SetText("/stock   ·   /stock <item>   ·   /stock options   ·   /stock style")
     hint:SetTextColor(1, 1, 1, 0.35)
+    hint:SetPoint("BOTTOMLEFT", PAD, 12)
+    hint:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
 
     -- Headers one under the other, an open section's content below its header.
     Layout = function()
         local folded = ns.db.opts.optFolded
-        local cy = 38
+        local cy = 0
         for _, s in ipairs(sections) do
             s.header:ClearAllPoints()
-            s.header:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -cy)
-            s.header:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+            s.header:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -cy)
+            s.header:SetPoint("RIGHT", content, "RIGHT", 0, 0)
             cy = cy + 22
             local isOpen = not folded[s.key]
             s.arrow:SetText(isOpen and "-" or "+")
             s.arrow:SetTextColor(1, 1, 1, 0.5)
             s.body:ClearAllPoints()
             if isOpen then
-                s.body:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -cy)
-                s.body:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+                s.body:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -cy)
+                s.body:SetPoint("RIGHT", content, "RIGHT", 0, 0)
                 s.body:SetHeight(s.h)
                 s.body:Show()
                 cy = cy + s.h + 4
@@ -288,16 +328,17 @@ local function Build()
                 cy = cy + 4
             end
         end
-        open:ClearAllPoints()
-        open:SetPoint("TOPLEFT", PAD, -(cy + 4))
-        open:SetPoint("TOPRIGHT", -PAD, -(cy + 4))
-        hint:ClearAllPoints()
-        hint:SetPoint("TOPLEFT", PAD, -(cy + 40))
-        hint:SetPoint("RIGHT", frame, "RIGHT", -PAD, 0)
-        frame:SetHeight(cy + 62)
+        content:SetHeight(cy)
+        if not frame.sizing then
+            frame:SetHeight(frame:UserHeight() or math.min(MAX_H, BAR_H + cy + FOOT_H))
+        end
+        frame.defaultH = BAR_H + cy + FOOT_H   -- double-click on the grip: fit to what's open
+        ScrollTo(scroll:GetVerticalScroll())
     end
+    frame:HookScript("OnShow", Apply)
+    St.Resizable(frame, MIN_W, MIN_H, MAX_W, MAX_H, function() Layout() end)   -- before Layout: it uses frame:UserHeight()
+    frame:HookScript("OnSizeChanged", UpdateThumb)
     Layout()
-    frame:SetScript("OnShow", Apply)
 end
 
 -- An entry under Options > AddOns that opens the window.

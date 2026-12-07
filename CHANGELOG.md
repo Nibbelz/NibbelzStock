@@ -1,5 +1,11 @@
 # Nibbelz Stock
 
+## 1.3.0
+
+- The old styles **EllesmereUI, Naowh, Naowh Midnight and Dark are gone**. Who used one of them gets the closest new style: EllesmereUI → Turquoise, Naowh → Frost, Naowh Midnight → Midnight, Dark → Graphite. The same happens to a style taken over from Nibbelz Loot / Instance Farm that Nibbelz Stock doesn't have.
+- The **options window can be resized**: drag the grip in the bottom right corner. Everything stretches with the width; if the window is smaller than what's in it, the mouse wheel scrolls (a thin bar on the right shows where you are). The size is remembered; a double-click on the grip makes the window as tall as the open sections again.
+- The "Open overview" button and the command line stay at the bottom of the options window.
+
 ## 1.2.0
 
 - **The new Nibbelz design**, the same as in Nibbelz Loot and Nibbelz Instance Farm: six new colour styles **Turquoise, Midnight, Frost, Arcane, Graphite and Gold**, with neutral panels, the accent colour on edges and the main button, a soft shadow and rounded corners.
