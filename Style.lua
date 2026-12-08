@@ -16,6 +16,8 @@ local floor, max, min, format = math.floor, math.max, math.min, string.format
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
 local CORNER, RING, SHADOW = MEDIA .. "corner", MEDIA .. "ring", MEDIA .. "shadow"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
+local HIGHWAY = MEDIA .. "fonts\\EUI Highway.ttf"
+local CJK = { koKR = true, zhCN = true, zhTW = true }
 
 -- The six colour sets of the new design (see _design/nibbelz-design.html).
 local function New(key, label, panel, inset, bar, acc, acc2, line)
@@ -41,7 +43,7 @@ St.THEMES = {
         { 0.910, 0.722, 0.290 }, { 0.949, 0.800, 0.451 }, { 1, 0.949, 0.851, 0.15 }),
     -- The look of Nibbelz Debuff Gradiant: neutral #111 panels, a darkened title bar
     -- with a thin turquoise line, "NIBBELZ" + title, flat buttons with a turquoise
-    -- hover edge, switches instead of boxes, Expressway font.
+    -- hover edge, switches instead of boxes, the Expressway look (media/fonts/EUI Highway.ttf).
     { key = "nibbelz", label = "Nibbelz style", titleBar = true, closeX = true, button = "flat", check = "toggle",
       panel = { 0.067, 0.067, 0.067, 0.97 }, inset = { 0, 0, 0, 0.3 }, btn = { 1, 1, 1, 0.06 },
       line = { 1, 1, 1 }, lineMul = 1, accent = { 0.047, 0.824, 0.624 }, font = "expressway",
@@ -100,10 +102,10 @@ function St.ApplyTheme(key, corners, header)
         St.filled = header == "filled"
     end
     fontPath = STANDARD_TEXT_FONT
-    if theme.font == "expressway" then
-        -- EllesmereUI's Expressway; St.Text falls back to the game font if it's missing.
-        local eui = _G.EllesmereUI
-        fontPath = (eui and eui.EXPRESSWAY) or "Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway.TTF"
+    if theme.font == "expressway" and not CJK[GetLocale and GetLocale() or ""] then
+        -- The Expressway look, shipped with the addon (media\fonts\README.txt). It has
+        -- Latin and Cyrillic letters only: Asian clients keep the game font.
+        fontPath = HIGHWAY
     end
     St.RefreshAccent()
 end

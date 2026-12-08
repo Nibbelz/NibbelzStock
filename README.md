@@ -36,3 +36,5 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 All Rights Reserved. See [LICENSE.txt](LICENSE.txt).
+
+The font `media/fonts/EUI Highway.ttf` (taken from EllesmereUI, the Expressway look) is not covered by that: it is under the SIL Open Font License 1.1, see [media/fonts/README.txt](media/fonts/README.txt).

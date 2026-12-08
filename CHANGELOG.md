@@ -1,5 +1,9 @@
 # Nibbelz Stock
 
+## 1.3.1
+
+- **The font comes with the addon**: the new styles and the Nibbelz style use their font (the Expressway look) from Nibbelz Stock itself, so **EllesmereUI is no longer needed**. Without EllesmereUI the windows used to show the game font instead. The font is EllesmereUI's "EUI Highway" (SIL Open Font License, see `media/fonts/README.txt`). Korean and Chinese clients keep the game font, the font has no letters for them.
+
 ## 1.3.0
 
 - The old styles **EllesmereUI, Naowh, Naowh Midnight and Dark are gone**. Who used one of them gets the closest new style: EllesmereUI → Turquoise, Naowh → Frost, Naowh Midnight → Midnight, Dark → Graphite. The same happens to a style taken over from Nibbelz Loot / Instance Farm that Nibbelz Stock doesn't have.
